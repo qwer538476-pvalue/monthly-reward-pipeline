@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>네이버 매칭 검증 코드 리뷰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css"></script>
+<style>
+  :root{
+    --bg: #FAF8F3;
+    --card: #FFFFFF;
+    --ink: #2B2620;
+    --ink-soft: #6B6459;
+    --ink-faint: #8B8478;
+    --line: #E4DFD4;
+    --line-strong: #D2CBBB;
+    --accent: #B5651D;
+    --accent-soft: #F1E4D3;
+    --accent-deep: #7A430F;
+    --teal: #2F6B5E;
+    --teal-soft: #E1EEEA;
+    --teal-deep: #1E463C;
+    --red-bg: #FBEAEA;
+    --red-border: #D98E8E;
+    --red-text: #6E2323;
+    --red-strong: #B23B3B;
+    --code-bg: #2B2620;
+    --code-text: #E8E3D8;
+    --code-line: #47403A;
+    --mono: 'Roboto Mono', monospace;
+    --serif: 'Source Serif 4', serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height:1.7;
+    padding:56px 24px 100px;
+  }
+  .wrap{max-width:880px;margin:0 auto;}
+
+  header.doc-header{margin-bottom:44px;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.08em;
+    color:var(--accent-deep);
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  h1{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:30px;
+    margin:0 0 12px;
+  }
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:15px;
+    max-width:640px;
+  }
+
+  section{margin-bottom:48px;}
+  h2{
+    font-family:var(--serif);
+    font-weight:600;
+    font-size:19px;
+    margin:0 0 18px;
+    padding-bottom:10px;
+    border-bottom:1px solid var(--line-strong);
+  }
+  .section-num{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--accent);
+    margin-right:8px;
+  }
+
+  p{margin:0 0 14px;font-size:14.5px;}
+  p:last-child{margin-bottom:0;}
+  strong{font-weight:500;color:var(--ink);}
+
+  /* 배경/문제의식 카드 */
+  .narrative-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px 26px;
+    margin-bottom:16px;
+  }
+  .narrative-card.origin{border-left:3px solid var(--teal);}
+  .narrative-card.trigger{border-left:3px solid var(--accent);}
+  .nc-label{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .narrative-card.origin .nc-label{color:var(--teal-deep);}
+  .narrative-card.trigger .nc-label{color:var(--accent-deep);}
+
+  code, .inline-code{
+    font-family:var(--mono);
+    font-size:12.5px;
+    background:var(--accent-soft);
+    color:var(--accent-deep);
+    padding:1px 6px;
+    border-radius:4px;
+  }
+
+  /* 코드 블록 */
+  .code-block{
+    background:var(--code-bg);
+    border-radius:10px;
+    padding:18px 20px;
+    margin:14px 0;
+    overflow-x:auto;
+  }
+  .code-block pre{
+    margin:0;
+    font-family:var(--mono);
+    font-size:12.5px;
+    line-height:1.75;
+    color:var(--code-text);
+    white-space:pre;
+  }
+  .code-block.full-code{
+    max-height:520px;
+    overflow-y:auto;
+  }
+  .code-block .cl{
+    display:block;
+    padding:0 6px;
+    border-radius:3px;
+    white-space:pre;
+  }
+  .code-block .cl.bad{
+    background:rgba(178,59,59,0.28);
+    box-shadow:inset 3px 0 0 var(--red-strong);
+    padding-left:9px;
+  }
+  .code-block .cl.warn{
+    background:rgba(232,169,84,0.18);
+    box-shadow:inset 3px 0 0 #C99A3E;
+    padding-left:9px;
+  }
+  .code-caption{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--ink-faint);
+    margin-bottom:4px;
+  }
+
+  /* 리뷰 항목 */
+  .review-item{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px 26px;
+    margin-bottom:18px;
+  }
+  .review-item.critical{
+    border-color:var(--red-border);
+    background:var(--red-bg);
+  }
+  .review-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .review-num{
+    font-family:var(--mono);
+    font-size:12px;
+    color:#fff;
+    background:var(--ink-faint);
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+  .review-item.critical .review-num{background:var(--red-strong);}
+  .review-title{
+    font-size:15.5px;
+    font-weight:500;
+    color:var(--ink);
+  }
+  .review-item.critical .review-title{color:var(--red-text);}
+  .review-tag{
+    font-family:var(--mono);
+    font-size:10.5px;
+    padding:2px 8px;
+    border-radius:12px;
+    background:var(--accent-soft);
+    color:var(--accent-deep);
+    margin-left:auto;
+  }
+  .review-body{font-size:13.5px;color:var(--ink);}
+  .review-item.critical .review-body{color:var(--red-text);}
+  .review-body p{margin-bottom:10px;}
+
+  /* 결론 */
+  .conclusion{
+    background:var(--teal-soft);
+    border:1px solid #9BC3B8;
+    border-radius:10px;
+    padding:24px 28px;
+  }
+  .conclusion .cc-label{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    color:var(--teal-deep);
+    margin-bottom:10px;
+  }
+  .conclusion p{color:var(--teal-deep);}
+  .conclusion ul{margin:10px 0 0;padding-left:20px;color:var(--teal-deep);font-size:13.5px;}
+  .conclusion li{margin-bottom:6px;}
+  .conclusion li:last-child{margin-bottom:0;}
+
+  footer{
+    margin-top:56px;
+    padding-top:20px;
+    border-top:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--ink-faint);
+  }
+
+  @media (max-width:640px){
+    .review-head{flex-wrap:wrap;}
+    .review-tag{margin-left:0;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="doc-header">
+    <div class="eyebrow">코드 리뷰 · 월간포상 산출 노트북</div>
+    <h1>네이버 매칭 검증 코드 리뷰</h1>
+    <p class="subtitle">원본 코드 → 배경 → 문제점 순.</p>
+  </header>
+
+  <section>
+    <h2><span class="section-num">00</span>원본 코드</h2>
+    <div class="code-block full-code"><pre><span class="cl">from difflib import SequenceMatcher</span><span class="cl">from bs4 import BeautifulSoup</span><span class="cl">import time</span><span class="cl">import re</span><span class="cl"></span><span class="cl"></span><span class="cl">def clean_text(text):</span><span class="cl">    if not text:</span><span class="cl">        return ""</span><span class="cl">    return re.sub(r"[^\w]", "", text.lower())</span><span class="cl"></span><span class="cl"></span><span class="cl">def get_text_similarity(text1, text2):</span><span class="cl">    """두 제목의 문자열 유사도를 0~100점으로 반환"""</span><span class="cl">    cleaned_text1 = clean_text(text1)</span><span class="cl">    cleaned_text2 = clean_text(text2)</span><span class="cl"></span><span class="cl">    if not cleaned_text1 or not cleaned_text2:</span><span class="cl">        return 0.0</span><span class="cl"></span><span class="cl">    return round(</span><span class="cl">        SequenceMatcher(None, cleaned_text1, cleaned_text2).ratio() * 100,</span><span class="cl">        2</span><span class="cl">    )</span><span class="cl"></span><span class="cl"></span><span class="cl">def extract_naver_article_title(driver, naver_id, press_code="469"):</span><span class="cl">    """네이버 기사 ID로 실제 기사 페이지 제목 추출"""</span><span class="cl">    if not naver_id:</span><span class="cl">        return None, None</span><span class="cl"></span><span class="cl bad">    naver_url = (</span><span class="cl bad">        f"https://n.news.naver.com/mnews/article/["</span><span class="cl bad">        f"{press_code}/{naver_id}"</span><span class="cl bad">    )</span><span class="cl"></span><span class="cl">    original_window = driver.current_window_handle</span><span class="cl"></span><span class="cl">    try:</span><span class="cl">        driver.execute_script("window.open(arguments[0], '_blank');", naver_url)</span><span class="cl">        driver.switch_to.window(driver.window_handles[-1])</span><span class="cl warn">        time.sleep(1.5)</span><span class="cl"></span><span class="cl">        soup = BeautifulSoup(driver.page_source, "lxml")</span><span class="cl"></span><span class="cl">        # 네이버 뉴스 기사 제목 선택자</span><span class="cl">        title_tag = (</span><span class="cl">            soup.select_one("#title_area span")</span><span class="cl">            or soup.select_one("#title_area")</span><span class="cl">            or soup.select_one("h2.media_end_head_headline")</span><span class="cl">        )</span><span class="cl"></span><span class="cl">        naver_article_title = (</span><span class="cl">            title_tag.get_text(" ", strip=True)</span><span class="cl">            if title_tag</span><span class="cl">            else None</span><span class="cl">        )</span><span class="cl"></span><span class="cl">        return naver_article_title, naver_url</span><span class="cl"></span><span class="cl">    except Exception as e:</span><span class="cl">        print(f"네이버 기사 제목 추출 실패: {naver_id} / {e}")</span><span class="cl">        return None, naver_url</span><span class="cl"></span><span class="cl">    finally:</span><span class="cl">        if len(driver.window_handles) > 1:</span><span class="cl">            driver.close()</span><span class="cl">        driver.switch_to.window(original_window)</span><span class="cl"></span><span class="cl"></span><span class="cl">import pandas as pd</span><span class="cl"></span><span class="cl">verification_results = []</span><span class="cl"></span><span class="cl">for item in url_infos:</span><span class="cl">    original_title = item.get("title")</span><span class="cl">    naver_id = item.get("naver_id")</span><span class="cl"></span><span class="cl">    naver_article_title, naver_url = extract_naver_article_title(</span><span class="cl">        driver=driver,</span><span class="cl">        naver_id=naver_id</span><span class="cl">    )</span><span class="cl"></span><span class="cl">    similarity = get_text_similarity(</span><span class="cl">        original_title,</span><span class="cl">        naver_article_title</span><span class="cl">    )</span><span class="cl"></span><span class="cl warn">    if naver_article_title is None:</span><span class="cl warn">        match_status = "제목 추출 실패"</span><span class="cl warn">    elif similarity >= 95:</span><span class="cl warn">        match_status = "일치"</span><span class="cl warn">    elif similarity >= 80:</span><span class="cl warn">        match_status = "확인 필요"</span><span class="cl warn">    else:</span><span class="cl warn">        match_status = "불일치"</span><span class="cl"></span><span class="cl">    verification_results.append({</span><span class="cl">        "original_title": original_title,</span><span class="cl">        "naver_id": naver_id,</span><span class="cl">        "naver_article_title": naver_article_title,</span><span class="cl">        "similarity": similarity,</span><span class="cl">        "match_status": match_status,</span><span class="cl">        "naver_url": naver_url</span><span class="cl">    })</span><span class="cl"></span><span class="cl"></span><span class="cl">verification_df = pd.DataFrame(verification_results)</span><span class="cl"></span><span class="cl">verification_df[</span><span class="cl">    verification_df["match_status"] != "일치"</span><span class="cl">].sort_values("similarity")</span></pre></div>
+  </section>
+
+  <section>
+    <h2><span class="section-num">01</span>배경</h2>
+    <div class="narrative-card origin">
+      <p>네이버 top100은 news_id가 없어서 제목으로 검색해 naver_id를 찾음. 매칭 기준이 완전 일치가 아니라 <span class="inline-code">clean_text(news_title) in clean_text(title)</span> 부분 포함.</p>
+      <p>이유는 노트북 주석에 적혀있음 — 네이버 검색 결과에서 제목이 잘려서 나오는 경우가 많아서. 완전 일치만 보면 매칭 실패가 너무 많이 남으니까 부분 포함을 허용한 거. 여기까진 문제 없음, 의도된 설계.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="section-num">02</span>이 코드를 짠 이유</h2>
+    <div class="narrative-card trigger">
+      <p>3차 검색은 <span class="inline-code">title[:8]</span>, 제목 앞 8글자만 잘라서 검색함. 짧게 자를수록 다른 기사가 걸릴 위험 큼.</p>
+      <p>근데 노트북 어디에도 "매칭이 진짜 맞는 기사인지" 확인하는 절차가 없음. <span class="inline-code">len(no_info_titles) == 0</span>은 "뭔가는 매칭됐다"만 확인하지 "맞는 기사에 매칭됐다"는 확인이 아님. 이 빈틈 메우려고 매칭된 naver_id로 실제 기사 페이지 열어서 원래 제목이랑 다시 대조해보려던 게 이 코드. 문제의식 자체는 맞음.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="section-num">03</span>문제점</h2>
+
+    <div class="review-item">
+      <div class="review-head">
+        <div class="review-num">1</div>
+        <div class="review-title">URL 자체가 깨져있음</div>
+        <div class="review-tag">확인 필요</div>
+      </div>
+      <div class="review-body">
+        <p><span class="inline-code">f"https://n.news.naver.com/mnews/article/["</span> 이 줄에 <span class="inline-code">[</span> 들어가있음. 두 줄 합치면 <span class="inline-code">.../article/[469/12345678</span> — 존재하지 않는 URL. 노트북 다른 셀(<span class="inline-code">missing_urls</span>)에서는 <span class="inline-code">f'.../article/469/{id_}'</span>로 정상적으로 씀. 복붙하다 실수한 걸로 보임.</p>
+        <p>이 URL로는 페이지가 정상 로드 안 되고, title_tag 선택자들 다 못 찾음.</p>
+      </div>
+    </div>
+
+    <div class="review-item">
+      <div class="review-head">
+        <div class="review-num">2</div>
+        <div class="review-title">대기 시간 짧고 명시적 대기 조건 없음</div>
+      </div>
+      <div class="review-body">
+        <p>다른 크롤링 셀들은 <span class="inline-code">sleep(2)</span> 쓰거나 <span class="inline-code">WebDriverWait</span>로 로딩 완료 기다림. 여기만 <span class="inline-code">sleep(1.5)</span> 고정, 명시적 조건 없음. URL이 맞았어도 로딩 덜 된 상태에서 파싱했을 수 있음.</p>
+      </div>
+    </div>
+
+    <div class="review-item">
+      <div class="review-head">
+        <div class="review-num">3</div>
+        <div class="review-title">이미 끝난 매칭 99건 처음부터 다시 크롤링</div>
+      </div>
+      <div class="review-body">
+        <p>1~3차 검색으로 이미 매칭 끝난 걸 검증한다고 새 탭 열어서 페이지 다시 로드. 99건이면 99번 추가 요청. 크롤링 시간 두 배, 짧은 시간에 반복 요청 들어가면 접속 제한 리스크도 있음.</p>
+      </div>
+    </div>
+
+    <div class="review-item">
+      <div class="review-head">
+        <div class="review-num">4</div>
+        <div class="review-title">95점/80점 기준 근거 없음</div>
+      </div>
+      <div class="review-body">
+        <p><span class="inline-code">SequenceMatcher.ratio()</span>는 문자 단위 비교라 제목에 숫자·특수문자 하나만 바뀌어도 점수 확 떨어짐. 반대로 조사·흔한 표현 겹치면 다른 기사인데 점수 높게 나올 수 있음. 95, 80 이 숫자에 근거 없음.</p>
+      </div>
+    </div>
+
+    <div class="review-item">
+      <div class="review-head">
+        <div class="review-num">5</div>
+        <div class="review-title">실행 결과도 같이 한번 확인해보면 좋을 듯</div>
+      </div>
+      <div class="review-body">
+        <p>URL이 깨져있었다면 <span class="inline-code">naver_article_title</span>은 대부분 None으로 나왔을 거고, <span class="inline-code">match_status</span>도 대부분 "제목 추출 실패"로 찍혔을 가능성이 큼. 마지막 줄 결과에 원본 99건이 거의 그대로 남아있었는지 한번 같이 열어보면 좋을 것 같음 — 실행 자체는 문제 없이 됐는데 이 부분만 놓쳤을 수도 있으니까.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="conclusion">
+      <div class="cc-label">결론</div>
+      <p>3차 검색에서 오매칭 우려된다는 문제의식은 맞음. 근데 이 코드는 URL부터 깨져있어서 실제로는 아무것도 검증 못 했을 가능성 크고, 방식도 무거움.</p>
+      <ul>
+        <li>이 코드는 삭제.</li>
+        <li>검증 필요하면 전체 재크롤링 말고, 3차 검색으로 매칭된 기사만 골라서 눈으로 확인.</li>
+        <li>새 검증 로직 짤 일 있으면 실행 전에 먼저 공유.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>hankookilbo.com · 전략기획팀 · code_review_naver_matching</footer>
+
+</div>
+</body>
+</html>
